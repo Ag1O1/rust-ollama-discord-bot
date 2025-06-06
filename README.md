@@ -12,12 +12,14 @@ nix shell to achieve this for now.
 
 ## features:
 
-- [ ] basic functionallity and settings (get to a state where i can replace this
+- [x] basic functionallity and settings (get to a state where i can replace this
       with a previous one i made in python)
 - [x] add nix development shell (for those 0.001% of nix users who might use
       this)
-- [ ] save system using json
-- [ ] unhardcode a bunch of stuff (add customizability)
+- [x] save system using json
+- [x] unhardcode a bunch of stuff (add customizability)
 - [ ] refactor
-- [ ] add option to change bot settings purely via discord commands for
+- [x] add option to change bot settings purely via discord commands for
       convinience
+- [ ] add server emoji detection (maybe?)
+- [ ] possibly add search functionallity / function calling

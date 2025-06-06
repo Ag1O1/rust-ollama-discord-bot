@@ -1,2 +1,5 @@
 target/
 flake/
+#ignore json saves
+*.json
+src/env.rs
