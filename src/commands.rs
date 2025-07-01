@@ -258,7 +258,7 @@ pub async fn say(
 ) -> Result<(), Error> {
     if !(ctx
         .author()
-        .has_role(ctx, ctx.guild_id().unwrap(), 1141799927299715072)
+        .has_role(ctx, ctx.guild_id().unwrap(), 1160998516685025392)
         .await?)
     {
         ctx.say("insufficient perms").await?;
