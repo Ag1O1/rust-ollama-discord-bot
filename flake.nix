@@ -23,7 +23,7 @@
           rustc
           rustfmt
           rust-analyzer
-          package-package-version-server
+          package-version-server
         ];
         buildInputs = with pkgs; [
           openssl
