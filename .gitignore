@@ -4,3 +4,4 @@ output.json
 target/
 src/env.rs
 secrets.nix
+.direnv/
