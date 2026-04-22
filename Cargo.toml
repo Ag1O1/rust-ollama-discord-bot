@@ -1,0 +1,16 @@
+[package]
+name = "discord-ollama"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+ollama-rs = "0.2.4"
+poise = "0.6.1"
+rand = "0.9.1"
+reqwest = "0.12.15"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serenity = { version = "0.12.3" }                                                #, features = ["model"]}
+tokio = { version = "1.0", features = ["macros", "rt-multi-thread"] }
+tracing = "0.1.41"
+tracing-subscriber = { version = "0.3.19", features = ["chrono", "env-filter"] }
