@@ -14,8 +14,15 @@
 
 ## Usage
 
-- have token environment variable containing the bot's token when compiling.
-  - There are multiple ways to do this, the one i use is via nix
+1. have token environment variable containing the bot's token when compiling.
+   There are multiple ways to do this, the one i use is via nix If you use nix,
+   create a secrets.nix file and add the token variable in it
+
+2. easiest way to get the code to work is by using the the flake.nix file for
+   the dev environment which will include all packages and configuration
+   required
+
+3. cargo run
 
 ## TODO Features
 
