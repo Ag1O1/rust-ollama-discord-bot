@@ -7,8 +7,10 @@
   bot, eventually i will refactor the code, clean it up and will be available
   for other people to use
 
-note: currently requires an environment variable for the bot token, I am using a
-nix shell to achieve this for now.
+> [!WARNING]
+> This code is really unorganized at the moment and unreliable so it's
+> recommended to not use any of this as reference for the time being. I wrote
+> this code a long time ago when i was less experienced.
 
 ## Usage
 
