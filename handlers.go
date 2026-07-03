@@ -39,24 +39,6 @@ func messageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
 	if m.Author.ID == s.State.User.ID {
 		return
 	}
-	if m.ChannelID == "1521543050331951155" {
-		err := s.GuildBanCreate(m.GuildID, m.Author.ID, 1)
-		if err != nil {
-			log.Printf("Failed to ban user: %v", err)
-			_, err = s.ChannelMessageSend(m.ChannelID, fmt.Sprintf("Failed to Ban %v", m.Author.Username))
-		} else {
-			_, err = s.ChannelMessageSend(m.ChannelID, fmt.Sprintf("Banned %v", m.Author.Username))
-		}
-
-		if err != nil {
-			log.Printf("Failed to send message: %v", err)
-		}
-
-		err = s.GuildBanDelete(m.GuildID, m.Author.ID)
-		if err != nil {
-			log.Printf("Failed to unban user: %v", err)
-		}
-	}
 
 	if !slices.Contains(cfg.AllowedChannelIDs, m.ChannelID) {
 		return
