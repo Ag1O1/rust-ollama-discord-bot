@@ -33,7 +33,7 @@ var commands = []*discordgo.ApplicationCommand{
 	},
 	{
 		Name:        "say",
-		Description: "Gaslights the bot into thinking he said something",
+		Description: "Gaslights the bot into thinking it said something",
 		Options: []*discordgo.ApplicationCommandOption{
 			{
 				Type:        discordgo.ApplicationCommandOptionString,
