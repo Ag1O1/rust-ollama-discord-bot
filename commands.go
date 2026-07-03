@@ -21,7 +21,7 @@ var commands = []*discordgo.ApplicationCommand{
 
 	{
 		Name:        "bonk",
-		Description: "Bonks benny and resets memory",
+		Description: "Bonks the bot and resets memory",
 		Options: []*discordgo.ApplicationCommandOption{
 			{
 				Type:        discordgo.ApplicationCommandOptionInteger,
@@ -33,7 +33,7 @@ var commands = []*discordgo.ApplicationCommand{
 	},
 	{
 		Name:        "say",
-		Description: "Gaslights benny into thinking he said something",
+		Description: "Gaslights the bot into thinking he said something",
 		Options: []*discordgo.ApplicationCommandOption{
 			{
 				Type:        discordgo.ApplicationCommandOptionString,
