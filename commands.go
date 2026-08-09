@@ -157,7 +157,7 @@ func handleSay(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		Content: filterText(message, s, i.GuildID),
 	},
 	)
-	respond(s, i, message)
+	respond(s, i, ResolveMentions(s, i.GuildID, message))
 }
 
 func handleAddSystemMsg(s *discordgo.Session, i *discordgo.InteractionCreate) {

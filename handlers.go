@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -39,6 +41,11 @@ func messageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
 	if m.Author.ID == s.State.User.ID {
 		return
 	}
+	println("=======")
+	println(m.Author.DisplayName())
+	println(m.Author.ID)
+	println(m.Content)
+	println("=======")
 
 	if !slices.Contains(cfg.AllowedChannelIDs, m.ChannelID) {
 		return
@@ -46,6 +53,7 @@ func messageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
 
 	Mentions := false
 	for _, user := range m.Mentions {
+		println("mentions: " + user.DisplayName())
 		if user.ID == s.State.User.ID {
 			Mentions = true
 		}
@@ -67,6 +75,8 @@ func messageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
 				break loop
 			}
 		}
+
+		response = ResolveMentions(s, m.GuildID, response)
 
 		if utf8.RuneCountInString(response) > 2000 {
 			runes := []rune(response)
@@ -100,7 +110,6 @@ func messageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
 		} else {
 			_, _ = s.ChannelMessageSend(m.ChannelID, response)
 		}
-		//_, _ = s.ChannelMessageSend(m.ChannelID, response)
 		ticker.Stop()
 	} else if cfg.ReadAllMessages {
 		messages = append(messages, api.Message{
@@ -108,4 +117,27 @@ func messageCreate(s *discordgo.Session, m *discordgo.MessageCreate) {
 			Content: fmt.Sprintf("%v:%v", m.Author.Username, filterText(m.Content, s, m.GuildID)),
 		})
 	}
+}
+func ResolveMentions(s *discordgo.Session, guildID, content string) string {
+	matches := regexp.MustCompile(`@([A-Za-z0-9_.-]+)`).FindAllStringSubmatch(content, -1)
+
+	if len(matches) == 0 {
+		return content
+	}
+
+	for _, match := range matches {
+		name := match[1]
+		member, err := s.GuildMembersSearch(guildID, name, 1)
+		if err != nil || len(member) == 0 {
+			continue
+		}
+		content = strings.ReplaceAll(
+			content,
+			"@"+name,
+			"<@"+member[0].User.ID+">",
+		)
+
+	}
+
+	return content
 }
