@@ -24,7 +24,7 @@ func getResponse(s *discordgo.Session, m *discordgo.MessageCreate, done chan str
 
 	messages = append(messages, api.Message{
 		Role:    "user",
-		Content: fmt.Sprintf("%v:%v", m.Author.Username, filterText(m.Content, s, m.GuildID)),
+		Content: fmt.Sprintf("%v:%v", m.Author.DisplayName(), filterText(m.Content, s, m.GuildID)),
 	},
 	)
 	ctx := context.Background()
