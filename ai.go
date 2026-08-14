@@ -3,17 +3,20 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"log"
-	"regexp"
+	"net/http"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/ollama/ollama/api"
 )
 
-func getResponse(s *discordgo.Session, m *discordgo.MessageCreate, done chan struct{}, response *string) {
+func aiRespond(s *discordgo.Session, m *discordgo.MessageCreate, done chan struct{}) {
 	defer close(done)
 	if cfg.Model == "" {
-		*response = "No model is set"
+		sendMessage(s, m, "No model is set")
 		return
 	}
 
@@ -22,46 +25,164 @@ func getResponse(s *discordgo.Session, m *discordgo.MessageCreate, done chan str
 		log.Fatal(err)
 	}
 
+	content := fmt.Sprintf("%v:%v", m.Author.DisplayName(), decodeMentions(m.Content, s, m.GuildID))
+	// Handle images
+	for _, a := range m.Attachments {
+		if strings.HasPrefix(a.ContentType, "image/") {
+			desc := describeImage(a.URL)
+			content = fmt.Sprintf("%s\n[attached image: %s]", content, desc)
+			messages = append(messages, api.Message{
+				Role:    "user",
+				Content: desc,
+			})
+		}
+	}
 	messages = append(messages, api.Message{
 		Role:    "user",
-		Content: fmt.Sprintf("%v:%v", m.Author.DisplayName(), filterText(m.Content, s, m.GuildID)),
+		Content: content,
 	},
 	)
-	ctx := context.Background()
-	req := &api.ChatRequest{
-		Model:    cfg.Model,
-		Messages: messages,
+
+	tools, err := buildTools()
+	if err != nil {
+		log.Println("failed to build tools:", err)
 	}
-	var fullResponse string
+
+	ctx := context.Background()
+	var fullReply string
+
+	// If the last tool was a respond (sets done to true) no need to respond again
+	doneResponse := false
+	const maxToolRounds = 5
+	for round := 0; round < maxToolRounds; round++ {
+		if doneResponse {
+			return
+		}
+
+		req := &api.ChatRequest{
+			Model:    cfg.Model,
+			Messages: messages,
+			Tools:    tools,
+		}
+
+		var response string
+		fullReply = ""
+
+		var toolCalls []api.ToolCall
+
+		respFunc := func(resp api.ChatResponse) error {
+			response += resp.Message.Content
+			fullReply += resp.Message.Content
+			// getting tool calls
+			if len(resp.Message.ToolCalls) > 0 {
+				toolCalls = append(toolCalls, resp.Message.ToolCalls...)
+			}
+			if utf8.RuneCountInString(response) >= 2000 {
+				runes := []rune(response)
+				var chunk []rune
+				chunk, runes = chunkMessage(runes)
+				sendMessage(s, m, string(chunk))
+				response = string(runes)
+			}
+			return nil
+		}
+
+		err = client.Chat(ctx, req, respFunc)
+		if err != nil {
+			log.Fatal(err)
+		}
+		// Explaination:
+		// If a tool call isn't complete before the next generation the API will refuse to
+		// respond or output anything so we are only recording what actually outputs something
+		// and we are recording it after the tool has finished rather than before.
+		// I made the AI use a respond function to work around an issue with some models
+		// specifically llama3.2 where it almost always trys to call a tool
+		// there are multiple other ways to workaround this but I chose this method because it
+		// also allows the model to respond multiple times. Effectively enabling it to make tool
+		// calls in the middle of its generation. Though, it apparently has some side effects
+		// on smaller models such as llama3.2
+
+		if len(toolCalls) > 0 {
+			// TODO: Make any content addition send a message on discord
+			var recordedCalls []api.ToolCall
+			var toolMessages []api.Message
+			for _, call := range toolCalls {
+				result, d := dispatchTool(s, m, client, ctx, call)
+				doneResponse = d
+				if result != "" {
+					recordedCalls = append(recordedCalls, call)
+					toolMessages = append(toolMessages, api.Message{
+						Role:    "tool",
+						Content: result,
+					})
+				}
+			}
+			if len(recordedCalls) > 0 {
+				messages = append(messages, api.Message{
+					Role:      "assistant",
+					Content:   fullReply,
+					ToolCalls: recordedCalls,
+				})
+				messages = append(messages, toolMessages...)
+			} else {
+				messages = append(messages, api.Message{
+					Role:    "assistant",
+					Content: fullReply,
+				})
+			}
+		} else if !doneResponse {
+			if response != "" {
+				messages = append(messages, api.Message{
+					Role:    "assistant",
+					Content: fullReply,
+				})
+				sendMessage(s, m, response)
+			}
+			break
+		}
+	}
+	saveData()
+}
+
+func describeImage(imageURL string) string {
+	client, err := api.ClientFromEnvironment()
+	if err != nil {
+		return err.Error()
+	}
+
+	resp, err := http.Get(imageURL)
+	if err != nil {
+		return err.Error()
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	imgBytes, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return err.Error()
+	}
+
+	req := &api.ChatRequest{
+		Model: "moondream:1.8b-v2-q8_0",
+		Messages: []api.Message{
+			{
+				Role:    "user",
+				Content: "Describe this image in detail.",
+				Images:  []api.ImageData{imgBytes},
+			},
+		},
+	}
+
+	var description string
 	respFunc := func(resp api.ChatResponse) error {
-		fullResponse += resp.Message.Content
+		description += resp.Message.Content
 		return nil
 	}
 
-	err = client.Chat(ctx, req, respFunc)
-	if err != nil {
-		log.Fatal(err)
+	ctx := context.Background()
+	if err := client.Chat(ctx, req, respFunc); err != nil {
+		return "failed to read image"
 	}
+	println(description)
+	return strings.TrimSpace(description)
 
-	messages = append(messages, api.Message{
-		Role:    "assistant",
-		Content: fullResponse,
-	},
-	)
-
-	saveData()
-	fmt.Println(fullResponse)
-	*response = fullResponse
-}
-
-func filterText(str string, s *discordgo.Session, guildID string) string {
-	mentionRegex := regexp.MustCompile(`<@!?(\d+)>`)
-	return mentionRegex.ReplaceAllStringFunc(str, func(match string) string {
-		id := mentionRegex.FindStringSubmatch(match)[1]
-		member, err := s.GuildMember(guildID, id)
-		if err != nil {
-			return "@Unknown"
-		}
-		return "@" + member.DisplayName()
-	})
 }

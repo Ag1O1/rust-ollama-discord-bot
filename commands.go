@@ -154,10 +154,10 @@ func handleSay(s *discordgo.Session, i *discordgo.InteractionCreate) {
 	message := i.ApplicationCommandData().GetOption("message").StringValue()
 	messages = append(messages, api.Message{
 		Role:    "assistant",
-		Content: filterText(message, s, i.GuildID),
+		Content: decodeMentions(message, s, i.GuildID),
 	},
 	)
-	respond(s, i, ResolveMentions(s, i.GuildID, message))
+	respond(s, i, encodeMentions(s, i.GuildID, message))
 }
 
 func handleAddSystemMsg(s *discordgo.Session, i *discordgo.InteractionCreate) {
