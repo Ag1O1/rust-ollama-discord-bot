@@ -20,7 +20,7 @@ var cfg config = config{
 	Model:           "",
 	SystemMessage:   "",
 	ReadAllMessages: true,
-	Temp:            1.5,
+	Temp:            0.8,
 }
 
 var messages = []api.Message{
