@@ -31,10 +31,6 @@ func aiRespond(s *discordgo.Session, m *discordgo.MessageCreate, done chan struc
 		if strings.HasPrefix(a.ContentType, "image/") {
 			desc := describeImage(a.URL)
 			content = fmt.Sprintf("%s\n[attached image: %s]", content, desc)
-			messages = append(messages, api.Message{
-				Role:    "user",
-				Content: desc,
-			})
 		}
 	}
 	messages = append(messages, api.Message{
