@@ -66,6 +66,11 @@ var commands = []*discordgo.ApplicationCommand{
 			},
 			{
 				Type:        discordgo.ApplicationCommandOptionString,
+				Name:        "visual-model",
+				Description: "Set visual model for reading images",
+			},
+			{
+				Type:        discordgo.ApplicationCommandOptionString,
 				Name:        "system",
 				Description: "Set system message",
 			},
@@ -247,6 +252,11 @@ func handleConfig(s *discordgo.Session, i *discordgo.InteractionCreate) {
 		model := option.StringValue()
 		cfg.Model = model
 		msg = fmt.Sprintf("Model set to: %v", model)
+
+	case "visual-model":
+		model := option.StringValue()
+		cfg.VisualModel = model
+		msg = fmt.Sprintf("Visual model set to: %v", model)
 
 	case "system":
 		cfg.SystemMessage = option.StringValue()

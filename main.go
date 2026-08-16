@@ -11,6 +11,7 @@ import (
 type config struct {
 	AllowedChannelIDs []string
 	Model             string
+	VisualModel       string
 	SystemMessage     string
 	ReadAllMessages   bool
 	Temp              float32
@@ -18,6 +19,7 @@ type config struct {
 
 var cfg config = config{
 	Model:           "",
+	VisualModel:     "",
 	SystemMessage:   "",
 	ReadAllMessages: true,
 	Temp:            0.8,

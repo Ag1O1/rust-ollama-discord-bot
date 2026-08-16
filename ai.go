@@ -158,7 +158,7 @@ func describeImage(imageURL string) string {
 	}
 
 	req := &api.ChatRequest{
-		Model: "moondream:1.8b-v2-q8_0",
+		Model: cfg.VisualModel,
 		Messages: []api.Message{
 			{
 				Role:    "user",
