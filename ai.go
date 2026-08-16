@@ -52,7 +52,7 @@ func aiRespond(s *discordgo.Session, m *discordgo.MessageCreate, done chan struc
 	const maxToolRounds = 5
 	for round := 0; round < maxToolRounds; round++ {
 		if doneResponse {
-			return
+			break
 		}
 
 		req := &api.ChatRequest{
