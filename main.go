@@ -32,13 +32,6 @@ var messages = []api.Message{
 	},
 }
 
-/*
-func getWeather(city string) string {
-	// pretend this hits a real API
-	return fmt.Sprintf("It's sunny and 28°C in %s", city)
-}
-*/
-
 func main() {
 	loadData()
 	loadConfig()
