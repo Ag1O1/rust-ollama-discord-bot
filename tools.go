@@ -175,7 +175,15 @@ func searxngSearch(query string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("Authorization", "Bearer "+os.Getenv("SEARXNG_API_KEY"))
+	authHeader := os.Getenv("SEARXNG_AUTH_HEADER")
+	authValue := os.Getenv("SEARXNG_AUTH_VALUE")
+	if authHeader != "" {
+		if authValue != "" {
+			log.Println("Searxng auth header is set but value is not set!")
+		} else {
+			req.Header.Set(authHeader, authValue)
+		}
+	}
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
