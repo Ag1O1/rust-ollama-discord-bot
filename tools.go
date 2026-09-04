@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,7 +11,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/bwmarrin/discordgo"
 	readability "github.com/go-shiori/go-readability"
@@ -49,20 +47,8 @@ const searchToolJSON = `{
 	}
 }`
 
-const respondToolJSON = `{
-	"type": "function",
-	"function": {
-		"name": "respond",
-		"description": "send a message to the user.",
-		"parameters": {
-			"type": "object",
-			"properties": {}
-		}
-	}
-}`
-
 func buildTools() (api.Tools, error) {
-	raw := []string{searchToolJSON, respondToolJSON, readWebsiteJSON}
+	raw := []string{searchToolJSON, readWebsiteJSON}
 	tools := make(api.Tools, 0, len(raw))
 	for _, r := range raw {
 		var t api.Tool
@@ -74,42 +60,9 @@ func buildTools() (api.Tools, error) {
 	return tools, nil
 }
 
-func dispatchTool(s *discordgo.Session, m *discordgo.MessageCreate, client *api.Client, ctx context.Context, call api.ToolCall) (string, bool) {
+func dispatchTool(s *discordgo.Session, m *discordgo.MessageCreate, call api.ToolCall) (string, bool) {
 	log.Printf("Attempting to run tool: %s ", call.Function.Name)
 	switch call.Function.Name {
-	case "respond":
-		req := &api.ChatRequest{
-			Model:    cfg.Model,
-			Messages: messages,
-		}
-		var response string
-		var fullReply string
-		respFunc := func(resp api.ChatResponse) error {
-			response += resp.Message.Content
-			print(resp.Message.Content)
-			fullReply += resp.Message.Content
-			if utf8.RuneCountInString(response) >= 2000 {
-				runes := []rune(response)
-				var chunk []rune
-				chunk, runes = chunkMessage(runes)
-				sendMessage(s, m, string(chunk))
-				response = string(runes)
-			}
-			return nil
-		}
-		err := client.Chat(ctx, req, respFunc)
-		if err != nil {
-			log.Fatal(err)
-		}
-		messages = append(messages, api.Message{
-			Role:    "assistant",
-			Content: fullReply,
-		})
-
-		sendMessage(s, m, response)
-		saveData()
-		return "", true
-
 	case "read_website":
 		urlVal, _ := call.Function.Arguments.Get("url")
 		targetURL, ok := urlVal.(string)

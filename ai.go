@@ -25,14 +25,8 @@ func aiRespond(s *discordgo.Session, m *discordgo.MessageCreate, done chan struc
 		log.Fatal(err)
 	}
 
-	content := fmt.Sprintf("%v:%v", m.Author.DisplayName(), decodeMentions(m.Content, s, m.GuildID))
-	// Handle images
-	for _, a := range m.Attachments {
-		if strings.HasPrefix(a.ContentType, "image/") {
-			desc := describeImage(a.URL)
-			content = fmt.Sprintf("%s\n[attached image: %s]", content, desc)
-		}
-	}
+	content := formatMessage(s, m.Message)
+
 	messages = append(messages, api.Message{
 		Role:    "user",
 		Content: content,
@@ -103,7 +97,7 @@ func aiRespond(s *discordgo.Session, m *discordgo.MessageCreate, done chan struc
 			var recordedCalls []api.ToolCall
 			var toolMessages []api.Message
 			for _, call := range toolCalls {
-				result, d := dispatchTool(s, m, client, ctx, call)
+				result, d := dispatchTool(s, m, call)
 				doneResponse = d
 				if result != "" {
 					recordedCalls = append(recordedCalls, call)
@@ -181,4 +175,28 @@ func describeImage(imageURL string) string {
 	println(description)
 	return strings.TrimSpace(description)
 
+}
+
+func formatMessage(s *discordgo.Session, m *discordgo.Message) string {
+	content := fmt.Sprintf("%v:%v", m.Author.DisplayName(), decodeMentions(m.Content, s, m.GuildID))
+
+	// Handle images
+	for _, a := range m.Attachments {
+		if strings.HasPrefix(a.ContentType, "image/") {
+			desc := describeImage(a.URL)
+			content = fmt.Sprintf("%s\n[attached image]: %s [end of attached image description]", content, desc)
+		}
+	}
+	// Handle replies
+	if m.ReferencedMessage != nil {
+		messages, _ := s.ChannelMessages(m.ChannelID, 2, "", "", "")
+		previous := messages[1]
+
+		if previous.ID != m.ReferencedMessage.ID {
+			rMessage := formatMessage(s, m.ReferencedMessage)
+
+			content = fmt.Sprintf("%s\n[referenced message]: %s [end of referenced message]", content, rMessage)
+		}
+	}
+	return content
 }
