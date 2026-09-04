@@ -132,15 +132,17 @@ func dispatchTool(s *discordgo.Session, m *discordgo.MessageCreate, client *api.
 			return "error: invalid query argument", false
 		}
 		const maxTries = 5
+		var res string
 		var err error
 		for i := 0; i < maxTries; i++ {
-			res, err := searxngSearch(query)
+			res, err = searxngSearch(query)
 			if err == nil {
 				println("search sucess!")
 				return res, false
 			}
 			println("search failed, retrying...")
 		}
+		sendMessage(s, m, fmt.Sprintf("error: search failed: %v", err))
 		return fmt.Sprintf("error: search failed: %v", err), false
 
 	default:
@@ -177,12 +179,12 @@ func searxngSearch(query string) (string, error) {
 	}
 	authHeader := os.Getenv("SEARXNG_AUTH_HEADER")
 	authValue := os.Getenv("SEARXNG_AUTH_VALUE")
-	if authHeader != "" {
-		if authValue != "" {
-			log.Println("Searxng auth header is set but value is not set!")
-		} else {
-			req.Header.Set(authHeader, authValue)
-		}
+
+	if authHeader != "" && authValue != "" {
+		req.Header.Set(authHeader, authValue)
+	} else {
+		log.Println("Searxng auth header and/or value are not set!")
+		return "", errors.New("searxng auth header and/or value are not set")
 	}
 
 	resp, err := http.DefaultClient.Do(req)
